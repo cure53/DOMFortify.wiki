@@ -4,7 +4,7 @@ Trusted Types lets a page register one `default` policy that the browser consult
 
 ## What happens to a DOM write
 
-![How a DOM write flows through DOMFortify](Data-Flow.svg)
+<img alt="How a DOM write flows through DOMFortify" src="https://github.com/user-attachments/assets/63b26f9c-8659-40cf-b721-5d4c13ae4b53" />
 
 The HTML sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `range.createContextualFragment`, and friends) all funnel into the policy's `createHTML`, which runs the string through your sanitizer and returns clean, trusted HTML. The script sinks (`eval`, `new Function`, `script.src`, `javascript:` URLs) funnel into `createScript` and `createScriptURL`, which refuse by default. Code has no safe subset, so DOMFortify does not pretend to sanitize it; if your app legitimately needs a specific value through, you opt in with `ALLOW_SCRIPT` or `ALLOW_SCRIPT_URL`.
 
@@ -15,7 +15,8 @@ Two things on that diagram are easy to miss and matter a lot:
 
 ## How DOMFortify takes over
 
-![DOMFortify init lifecycle and the states it reports](Lifecycle.svg)
+<img alt="DOMFortify init lifecycle and the states it reports" src="https://github.com/user-attachments/assets/58e9c135-12e2-4388-9795-05661fec9246" />
+
 
 `init()` runs a short, ordered sequence and then reports honestly where it landed:
 
