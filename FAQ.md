@@ -19,7 +19,7 @@ Yes. The `default` Trusted Types policy is winner-takes-all, and whoever registe
 Read `status()`. `protected` is true only when enforcement is on, the policy is owned, and the sanitizer passed its smoke test. `reason` explains any failure. For ongoing visibility, wire `ON_VIOLATION` to your telemetry.
 
 **Can I run it on only some pages, or with different settings per page?**
-Yes. `EXCLUDE` turns DOMFortify off entirely for matching URLs (which leaves those pages unprotected, by design), and `URL_CONFIG` applies per-URL config overrides for matching URLs.
+Yes. `INCLUDE` is the allow-list complement: DOMFortify activates only on matching URLs and stays inactive everywhere else. `EXCLUDE` turns it off entirely for matching URLs (which leaves those pages unprotected, by design), and `URL_CONFIG` applies per-URL config overrides for matching URLs. `EXCLUDE` wins when a URL matches both it and `INCLUDE`.
 
 **Does it work in a bundler / framework build?**
 Yes, with two caveats: there is no `window.DOMPurify` in a bundle, so pass `SANITIZER` explicitly, and your bundler will not guarantee load order, so make sure `init()` runs before any DOM writes. For a plain `<script>`, the self-installing IIFE build (`dist/fortify.min.js`) is simpler.
