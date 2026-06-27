@@ -7,7 +7,7 @@ From a CDN, loaded first thing in `<head>`, with both the sanitizer and DOMForti
 ```html
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.11/dist/purify.min.js"
         integrity="sha384-..." crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/domfortify/dist/fortify.min.js"
+<script src="https://cdn.jsdelivr.net/npm/domfortify@0.5.0/dist/fortify.min.js"
         integrity="sha384-..." crossorigin="anonymous"></script>
 ```
 
@@ -65,6 +65,7 @@ Set `window.DOMFortifyConfig` before the script runs, or pass the same object to
 | `ALLOW_SCRIPT_URL` | `function(url) => string \| null`. Same idea for script URLs. |
 | `ON_VIOLATION` | `function(code, detail)`. Fires on every notable event. Your report-only on-ramp. |
 | `EXCLUDE` | URL pattern(s) (substring or RegExp) where DOMFortify stays completely inactive. No policy, no meta. |
+| `INCLUDE` | Allow-list complement of `EXCLUDE`: activate ONLY on matching URLs, inactive everywhere else. `EXCLUDE` wins when a URL matches both. |
 | `URL_CONFIG` | Per-URL overrides; the first matching rule's keys override the base config. |
 | `INJECT_META` | Opt-in, default off. Best-effort injection of the enabling CSP `<meta>`. See above. |
 | `META_DIRECTIVE` | Override the full `trusted-types` directive used when `INJECT_META` is on (advanced). |
