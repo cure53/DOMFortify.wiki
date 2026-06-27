@@ -33,7 +33,10 @@ DOMFortify treats its configuration and the sanitizer as trusted, and the page c
 
 - Native references (`trustedTypes`, `document`, `location`, `hasOwnProperty`) are captured at load, so later DOM clobbering cannot swap them out.
 - Configuration is read own-key only, so a polluted `Object.prototype` cannot inject a rule, point the sanitizer elsewhere, or open a script sink.
+- Configuration takes effect only at the first `init()`: the call is one-shot, the resolved values are captured in the policy's closures, and nothing is re-read, so runtime clobbering cannot retarget the policy after install.
 - The internal shallow copy of your sanitizer config drops `__proto__`, `constructor`, and `prototype`.
 - The violation reporter (`ON_VIOLATION`) is wrapped so a throwing or hostile reporter cannot abort installation or turn a fail-closed sink into a thrown exception.
 
 These reduce the chance that a partially-compromised page can neutralize DOMFortify without tripping enforcement, but they are not a substitute for loading first and keeping the sanitizer current.
+
+Because the config takes effect only at init, the one window in which a hostile config could neutralize DOMFortify is before that call - the same load-order precondition as the `default` policy, not a separate surface. And the damage from a tampered config depends on how enforcement is delivered: under a CSP header a hostile `EXCLUDE` leaves the sinks with no policy to satisfy, so they throw (fail-closed breakage, not a bypass); under `INJECT_META`-only enforcement, suppressing the meta turns enforcement off entirely, which is a bypass. Deliver enforcement with a header so the kill switch is not in the config DOMFortify reads.
