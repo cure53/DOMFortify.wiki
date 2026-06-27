@@ -9,7 +9,7 @@ It is a hardening layer, not a license to stop fixing XSS at the source. Treat i
 ## What it defends against
 
 - DOM-XSS through Trusted Types HTML sinks: `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `range.createContextualFragment`, and the rest. Attacker-controlled markup reaching these is sanitized by the `default` policy before it lands.
-- Execution through script sinks: `eval`, `new Function`, `script.src`, `javascript:` URLs. These are refused outright unless you explicitly opt a value in.
+- Execution through script sinks: `eval`, `new Function`, `script.src`. These are refused outright unless you explicitly opt a value in. (A `javascript:` URL set as a navigation property is not a Trusted Types sink - see out of scope.)
 - mutation XSS, to the extent your sanitizer handles it. DOMFortify routes the string to the sanitizer; DOMPurify's mXSS defenses then apply.
 
 ## What it assumes (the protection rests on these)
