@@ -6,7 +6,7 @@ Trusted Types lets a page register one `default` policy that the browser consult
 
 <img alt="How a DOM write flows through DOMFortify" src="https://github.com/user-attachments/assets/63b26f9c-8659-40cf-b721-5d4c13ae4b53" />
 
-The HTML sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `range.createContextualFragment`, and friends) all funnel into the policy's `createHTML`, which runs the string through your sanitizer and returns clean, trusted HTML. The script sinks (`eval`, `new Function`, `script.src`, `javascript:` URLs) funnel into `createScript` and `createScriptURL`, which refuse by default. Code has no safe subset, so DOMFortify does not pretend to sanitize it; if your app legitimately needs a specific value through, you opt in with `ALLOW_SCRIPT` or `ALLOW_SCRIPT_URL`.
+The HTML sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `range.createContextualFragment`, and friends) all funnel into the policy's `createHTML`, which runs the string through your sanitizer and returns clean, trusted HTML. The script sinks (`eval`, `new Function`, `script.src`) funnel into `createScript` and `createScriptURL`, which refuse by default. Code has no safe subset, so DOMFortify does not pretend to sanitize it; if your app legitimately needs a specific value through, you opt in with `ALLOW_SCRIPT` or `ALLOW_SCRIPT_URL`.
 
 Two things on that diagram are easy to miss and matter a lot:
 
@@ -20,8 +20,8 @@ Two things on that diagram are easy to miss and matter a lot:
 
 `init()` runs a short, ordered sequence and then reports honestly where it landed:
 
-1. If the URL matches `EXCLUDE`, DOMFortify stays completely inactive on that page. It does not install a passthrough, because a silent passthrough would be an XSS hole.
-2. If Trusted Types is unsupported, or enforcement is not active, it stays inert and `status()` explains why. It does not switch enforcement on by itself unless you asked for `INJECT_META`.
+1. If the URL matches `EXCLUDE`, or falls outside `INCLUDE` when that allow-list is set, DOMFortify stays completely inactive on that page. It does not install a passthrough, because a silent passthrough would be an XSS hole.
+2. If Trusted Types is unsupported (reported as `tt-unsupported`) or supported but not enforced (`enforcement-inactive`), it stays inert and `status()` explains which. This is fail-safe: on such an engine the page is no worse off than without DOMFortify, but it is no better protected either. It does not switch enforcement on by itself unless you asked for `INJECT_META`.
 3. It resolves the sanitizer (your `SANITIZER`, else `window.DOMPurify`) and smoke-tests it once, so a broken sanitizer fails loudly here rather than silently on the first real write.
 4. It claims the `default` policy. This is winner-takes-all: the first code to register `default` owns every sink. If something already owns it, DOMFortify will not install and will not vouch for the other policy.
 5. If enforcement is on, the policy is owned, and the sanitizer is ready, `status().protected` is true.
