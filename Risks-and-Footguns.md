@@ -32,6 +32,19 @@ Close the handler class with a `script-src` that drops `'unsafe-inline'`. DOMFor
 
 On a URL matched by `EXCLUDE`, DOMFortify installs nothing, no policy and no meta. It deliberately does not install a passthrough, because that would be a silent hole. Under enforcement delivered globally (a site-wide header), an excluded page still has enforcement on but no `default` policy, which means sinks throw. Either way, an excluded page is unprotected by DOMFortify and is your responsibility. Use `EXCLUDE` sparingly and know what it means.
 
+## The config is a load-order surface, not a lockable one
+
+Everything the config decides - `EXCLUDE`, the `SANITIZER`, `SANITIZER_CONFIG`, the `ALLOW_SCRIPT` hooks - is read once at the first `init()` and then fixed: `init()` is one-shot, the resolved values live in the policy's closures, and the browser will not let the `default` policy be replaced. Mutating `window.DOMFortifyConfig` afterwards does nothing, and reads are own-key only, so prototype pollution cannot inject a value. There is nothing left to lock after init, and a "lock the config" switch would add no boundary.
+
+That leaves one window: before init. Whoever runs first sets the config, so attacker-influenced code running ahead of DOMFortify could plant an `EXCLUDE` that matches the page, or a passthrough `SANITIZER`, and neutralise it. This is not a separate hole; it is the same load-order precondition as the `default` policy. Code that can set your config first can already claim the policy itself or patch the native sinks. Run first, inline in `<head>`.
+
+How bad a tampered config gets depends on where enforcement comes from, which is the concrete reason to prefer a header:
+
+- Enforcement from a CSP header: an injected `EXCLUDE` leaves DOMFortify installing no policy, but enforcement is still on, so the HTML sinks have no `default` policy to satisfy and they throw. Raw markup never lands. Worst case is a broken page, not XSS.
+- Enforcement from `INJECT_META` only: an injected `EXCLUDE` means no meta is written, enforcement never turns on, and raw strings flow. That is a real bypass.
+
+So the answer to a tampered config is not a config lock; it is delivering enforcement out of band with a header, which decouples the kill switch from DOMFortify's own config.
+
 ## Script hooks are a loaded gun
 
 `ALLOW_SCRIPT` and `ALLOW_SCRIPT_URL` let you opt specific code or URLs through the script sinks. Every value you allow is code you are choosing to run. Keep the hooks as narrow as possible (exact-match, not pattern-match where you can avoid it), and remember that a hook returning attacker-influenced input reintroduces exactly the XSS you are trying to stop.
