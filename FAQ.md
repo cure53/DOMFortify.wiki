@@ -10,13 +10,19 @@ DOMPurify is the default and the well-trodden path, but no. `SANITIZER` accepts 
 It can, on purpose, if enforcement is on and the sanitizer is missing or throws. It fails closed rather than leak raw markup. Bundle and pin the sanitizer so that does not happen. If enforcement is off, DOMFortify is inert and changes nothing.
 
 **Does it stop all XSS?**
-No. It covers Trusted Types HTML sinks, and refuses script sinks. Inline event handlers, style sinks, and `javascript:` URLs are not Trusted Types sinks and stay open; pair DOMFortify with a `script-src` that drops `'unsafe-inline'`. It is defense in depth, not a substitute for fixing XSS at the source.
+No. It sanitizes every Trusted Types HTML sink (so handlers and `javascript:` URLs arriving as markup are stripped) and refuses every script sink, including `setAttribute('onclick', ...)`. What stays open is what no Trusted Types policy is consulted for: `el.onclick = fn`, `a.href = "javascript:..."` set as a property, and style/CSS injection. Pair DOMFortify with a real CSP (`script-src` without `'unsafe-inline'`, `object-src 'none'`, `base-uri 'none'`). It is defense in depth, not a substitute for fixing XSS at the source.
+
+**Why does the directive say `trusted-types default dompurify`?**
+Every policy the page creates has to be named. `default` is DOMFortify's; `dompurify` is the policy DOMPurify creates internally for its own parsing. With a bare-function sanitizer (for example a native Sanitizer API adapter) drop `dompurify` and use `trusted-types default;`. `INJECT_META` derives the right one automatically; `META_DIRECTIVE` overrides it.
+
+**What happens if enforcement is off?**
+With Trusted Types present but not enforced, DOMFortify still claims the `default` policy so nobody else can, reports `enforcement-inactive`, and routes nothing; `status().protected` is false. Enforcement cannot be switched on from inside the page after the parse, so deliver it on the next load with a header or a parse-time `<meta>` (or `INJECT_META` when DOMFortify runs inline in `<head>`).
 
 **Do I really have to load it first?**
 Yes. The `default` Trusted Types policy is winner-takes-all, and whoever registers it first owns every sink. Run DOMFortify first, inline in `<head>`. If something else claimed `default` already, DOMFortify will not install and will tell you so.
 
 **How do I know it is actually working?**
-Read `status()`. `protected` is true only when enforcement is on, the policy is owned, and the sanitizer passed its smoke test. `reason` explains any failure. For ongoing visibility, wire `ON_VIOLATION` to your telemetry.
+Read `status()`. `protected` is true only when enforcement is on, the policy is owned, and the sanitizer passed its smoke test. `reason` explains any failure. `status()` is `null` until `init()` has run, and `init()` is one-shot: later calls return the same frozen snapshot. For ongoing visibility, wire `ON_VIOLATION` to your telemetry; the full list of codes is in [Installation and Usage](Installation-and-Usage).
 
 **Can I run it on only some pages, or with different settings per page?**
 Yes. `INCLUDE` is the allow-list complement: DOMFortify activates only on matching URLs and stays inactive everywhere else. `EXCLUDE` turns it off entirely for matching URLs (which leaves those pages unprotected, by design), and `URL_CONFIG` applies per-URL config overrides for matching URLs. `EXCLUDE` wins when a URL matches both it and `INCLUDE`.
