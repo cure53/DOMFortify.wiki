@@ -9,7 +9,7 @@ It is small, has no runtime dependencies, and tells you honestly whether you are
 - You have legacy code doing `el.innerHTML = userInput` in a hundred places and you cannot refactor it all.
 - DOMFortify becomes the one policy the browser consults for every such sink, and sanitizes the input there.
 - It does not turn enforcement on by itself by default, but it can: a response header is best, a parse-time `<meta>` works, and `INJECT_META` lets DOMFortify place that `<meta>` for you. Whichever you pick, `status().enforcementActive` tells you if it took.
-- When enforcement is off, or if some other code grabbed the `default` policy first, DOMFortify stays inert and says so. It never silently pretends to protect you.
+- When enforcement is off, DOMFortify still claims the `default` policy (so nothing else can) but routes nothing and reports `enforcement-inactive`. If some other code grabbed `default` first, it does not install and does not vouch for that policy. Either way it says so through `status()`; it never silently pretends to protect you.
 
 ## Pages
 
@@ -21,4 +21,4 @@ It is small, has no runtime dependencies, and tells you honestly whether you are
 
 ## What it is not
 
-DOMFortify is not a replacement for fixing XSS at the source, and it is not a sanitizer itself, it orchestrates one. It only covers Trusted Types sinks; inline event handlers, style sinks, and plain URL navigation are not Trusted Types sinks and stay open. See [Risks and Footguns](Risks-and-Footguns) for the full list.
+DOMFortify is not a replacement for fixing XSS at the source, and it is not a sanitizer itself, it orchestrates one. It covers exactly the Trusted Types sinks: every HTML sink is sanitized and every script sink is refused, including `setAttribute('onclick', ...)`. What stays open is the residue no policy is consulted for: function assignment to a handler property, a `javascript:` URL assigned as a property, and style/CSS injection. See [Risks and Footguns](Risks-and-Footguns) for the precise boundary.
