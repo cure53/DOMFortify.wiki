@@ -20,13 +20,15 @@ This is a feature, but it surprises people. If enforcement is on and the sanitiz
 
 ## Coverage gaps: what is not a Trusted Types sink
 
-DOMFortify only sees Trusted Types sinks. These stay open and are your responsibility:
+DOMFortify only sees Trusted Types sinks, and inside that contract it is thorough. Every HTML sink (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `Range.createContextualFragment`, `iframe.srcdoc`) is sanitized, so inline event handlers and `javascript:` URLs that arrive as markup are stripped. Every string-to-code sink (`eval`, `Function`, string `setTimeout`/`setInterval`, `script.text`, `script.src`, Worker URLs) is refused, and so is `setAttribute('onclick', ...)`, because the browser treats event-handler content attributes as a TrustedScript sink.
 
-- Inline event handler attributes: `onclick="..."`, `onerror="..."`, and so on.
-- Style sinks: `el.style`, `style="..."`, CSS-based injection.
-- URL properties and navigation: `a.href = "javascript:..."`, `location = ...`, `window.open(...)`.
+What stays open is only the residue no Trusted Types policy is consulted for, and it is your responsibility:
 
-Close the handler class with a `script-src` that drops `'unsafe-inline'`. DOMFortify pairs with a good CSP; it does not replace one.
+- Assigning a function to a handler property: `el.onclick = fn`. This already presupposes script execution on the page and is not reachable by markup injection.
+- Assigning a `javascript:` URL straight to a property: `a.href = "javascript:..."`, `location = ...`, `window.open(...)`.
+- Style sinks: `el.style`, `style="..."`, CSS-based injection and exfiltration.
+
+Close those definitively with a real CSP next to the Trusted Types one, for example `script-src 'self'; object-src 'none'; base-uri 'none'` (no `'unsafe-inline'`). DOMFortify pairs with a good CSP; it does not replace one. The `sink-boundary` e2e suite pins this boundary on every run: it asserts that each covered sink executes on an unprotected page and is neutralized under DOMFortify, and that the residue above is documented rather than guarded.
 
 ## EXCLUDE makes a page genuinely unprotected
 
@@ -56,6 +58,10 @@ DOMFortify forwards `SANITIZER_CONFIG` to the sanitizer verbatim. A loose DOMPur
 ## You inherit the sanitizer's bugs
 
 DOMFortify does not add its own HTML parsing or mXSS defenses; it relies on the sanitizer. A bypass in DOMPurify is a bypass through DOMFortify. Keep the sanitizer current. This is a strength (you get DOMPurify's mature defenses) and a dependency (you get its bugs too).
+
+## The re-parse round trip is the sanitizer's problem, and therefore yours
+
+The `default` policy hands the sink a sanitized *string*, which the browser then parses again in the sink's own context. That serialize/re-parse step is exactly where mutation XSS lives. DOMFortify adds no parsing of its own; it relies on the sanitizer's mXSS hardening, which for DOMPurify is extensive and actively maintained. Swap in a weaker sanitizer, or a permissive DOMPurify config, and that hardening is gone. A browser-native sink-level sanitizer (the direction of Mozilla's "Trusted or Sanitized HTML" proposal) avoids the round trip entirely; until that ships, keep DOMPurify current.
 
 ## Trust the status, not your assumptions
 
